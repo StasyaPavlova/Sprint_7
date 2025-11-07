@@ -4,6 +4,7 @@ from generators import generate_fake_courier
 from methods.courier_methods import CourierMethods
 from data import Message, TestData
 
+
 @allure.feature('Логин курьера')
 class TestLoginCourier:
 
@@ -25,12 +26,9 @@ class TestLoginCourier:
         ("any_login", "")
     ])
     @allure.title('Нельзя авторизоваться без обязательного поля')
-    def test_login_missing_fields(self, login, password, delete_courier):
-        # Создаём курьера для валидного поля
-        courier_data = generate_fake_courier()
-        create_resp = CourierMethods.create_courier(courier_data)
-        assert create_resp.status_code == 201
-        delete_courier.append((courier_data['login'], courier_data['password']))
+    def test_login_missing_fields(self, login, password, create_and_delete_courier):
+        # Создаём курьера через фикстуру, но не используем его данные
+        create_and_delete_courier  
 
         with allure.step('Отправить POST-запрос на авторизацию'):
             response = CourierMethods.login_courier(login, password)
@@ -46,8 +44,10 @@ class TestLoginCourier:
         ("any_login", TestData.NONEXISTENT_PASSWORD)
     ])
     def test_login_invalid_credentials(self, login, password):
-        response = CourierMethods.login_courier(login, password)
-        allure.attach(str(response.json()), name="Response", attachment_type=allure.attachment_type.JSON)
+        with allure.step('Отправить POST-запрос на авторизацию с неверными данными'):
+            response = CourierMethods.login_courier(login, password)
+            allure.attach(str(response.json()), name="Response", attachment_type=allure.attachment_type.JSON)
 
-        assert response.status_code == 404
-        assert response.json()['message'] == Message.LOGIN_COURIER_NOT_FOUND
+        with allure.step('Проверить, что возвращается ошибка 404 и корректное сообщение'):
+            assert response.status_code == 404
+            assert response.json()['message'] == Message.LOGIN_COURIER_NOT_FOUND
